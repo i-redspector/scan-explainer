@@ -1,9 +1,26 @@
 // The findings and every open port of the scan.
 import type { Finding, Scan } from '../scan/types.ts';
 
+// A very large scan would freeze the page if every row were drawn. The AI's tools still read all of it.
+const MAX_DRAWN = 200;
+
+function Rest({ total }: { total: number }) {
+  return total > MAX_DRAWN ? <p>The first {MAX_DRAWN} of {total} are shown.</p> : null;
+}
+
 export function ScanView({ scan, findings }: { scan: Scan | null; findings: Finding[] }) {
   if (!scan) {
-    return <section className="empty"><p>No scan is open yet.</p></section>;
+    return (
+      <section className="empty">
+        <h2>No scan is open</h2>
+        <p>Open your own file, or use the sample: a made up office network with five findings.</p>
+        <ul>
+          <li>Findings come from fixed rules, so the same file always gives the same list.</li>
+          <li>The AI explains the findings. It cannot add, remove or change one.</li>
+          <li>The AI can add a finding to your fix list only after you approve it.</li>
+        </ul>
+      </section>
+    );
   }
   return (
     <>
@@ -11,7 +28,7 @@ export function ScanView({ scan, findings }: { scan: Scan | null; findings: Find
         <h2 id="findings">Findings ({findings.length})</h2>
         {findings.length === 0 ? <p>The rules found nothing in the open ports. That does not prove it is safe.</p> : null}
         <ul className="findings">
-          {findings.map((finding) => (
+          {findings.slice(0, MAX_DRAWN).map((finding) => (
             <li key={finding.id} data-severity={finding.severity}>
               <span className="severity">{finding.severity}</span>
               <div>
@@ -23,10 +40,11 @@ export function ScanView({ scan, findings }: { scan: Scan | null; findings: Find
             </li>
           ))}
         </ul>
+        <Rest total={findings.length} />
       </section>
       <section aria-labelledby="hosts">
         <h2 id="hosts">Hosts ({scan.hosts.length})</h2>
-        {scan.hosts.map((host) => (
+        {scan.hosts.slice(0, MAX_DRAWN).map((host) => (
           <details key={host.address}>
             <summary>{host.address} {host.name ? `(${host.name})` : ''}: {host.openPorts.length} open</summary>
             <ul>
@@ -39,6 +57,7 @@ export function ScanView({ scan, findings }: { scan: Scan | null; findings: Find
             </ul>
           </details>
         ))}
+        <Rest total={scan.hosts.length} />
       </section>
     </>
   );

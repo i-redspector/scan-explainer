@@ -41,6 +41,10 @@ export function parseNmap(xml: string): Scan {
   if (xml.length > MAX_FILE_BYTES) {
     throw new ScanFileError('This file is larger than 5 MB. Scan fewer hosts, or split the file.');
   }
+  // Nmap never defines entities. A file that does may be built to use up memory as it is read.
+  if (/<!ENTITY/i.test(xml)) {
+    throw new ScanFileError('This file defines XML entities, which Nmap never writes, so it was not opened.');
+  }
   const document = new DOMParser().parseFromString(xml, 'application/xml');
   if (document.querySelector('parsererror')) {
     throw new ScanFileError('This file is not complete XML. Did the scan finish? Save it with: nmap -sV -oX scan.xml');
@@ -56,4 +60,13 @@ export function parseNmap(xml: string): Scan {
       .filter((host) => host.querySelector(':scope > status')?.getAttribute('state') === 'up')
       .map(readHost),
   };
+}
+
+// A number for the file's content, so two scans never share a conversation and the same file finds its own again.
+export function scanIdOf(xml: string): string {
+  let hash = 0;
+  for (let index = 0; index < xml.length; index += 1) {
+    hash = (Math.imul(hash, 31) + xml.charCodeAt(index)) | 0;
+  }
+  return `${xml.length}-${hash >>> 0}`;
 }

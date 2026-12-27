@@ -2,21 +2,23 @@
 
 import { AiChatInline } from '@tensorpass/aiconnect-react';
 import { useMemo, useRef, useState } from 'react';
-import { APPROVAL, SYSTEM, TOOL_LABELS } from '../chatPolicy.ts';
+import { APPROVAL, instructionsFor, TOOL_LABELS } from '../chatPolicy.ts';
 import { findingsIn } from '../scan/findings.ts';
-import { MAX_FILE_BYTES, parseNmap, ScanFileError } from '../scan/parseNmap.ts';
+import { MAX_FILE_BYTES, parseNmap, ScanFileError, scanIdOf } from '../scan/parseNmap.ts';
 import type { Finding, FixItem, Scan } from '../scan/types.ts';
+import { untrustedText } from '../scan/untrustedText.ts';
 import { scanTools } from '../tools/scanTools.ts';
 import { FixList } from './FixList.tsx';
 import { ScanView } from './ScanView.tsx';
 
 interface OpenScan {
+  id: string;
   scan: Scan | null;
   findings: Finding[];
   fixes: FixItem[];
 }
 
-const EMPTY: OpenScan = { scan: null, findings: [], fixes: [] };
+const EMPTY: OpenScan = { id: '', scan: null, findings: [], fixes: [] };
 
 export function App() {
   const [open, setOpen] = useState<OpenScan>(EMPTY);
@@ -38,7 +40,7 @@ export function App() {
 
   const openText = (xml: string) => {
     const scan = parseNmap(xml);
-    update({ scan, findings: findingsIn(scan), fixes: [] });
+    update({ id: scanIdOf(xml), scan, findings: findingsIn(scan), fixes: [] });
   };
 
   const load = async (read: () => Promise<string>) => {
@@ -70,7 +72,10 @@ export function App() {
     <main>
       <header>
         <h1>Scan Explainer</h1>
-        <p>Open an Nmap scan of your own network. See what is exposed, then ask your own AI to explain it.</p>
+        <p className="lead">
+          Open an Nmap scan of your network to see which services are exposed and how to fix them.
+          Then ask about it, using your own ChatGPT, Claude or Gemini account.
+        </p>
         <div className="open">
           <label className="button">
             Open Nmap XML
@@ -80,7 +85,8 @@ export function App() {
           <button type="button" onClick={() => void openSample()}>Try the sample scan</button>
         </div>
         <p className="hint">
-          Save a scan with <code>nmap -sV -oX scan.xml 192.168.1.0/24</code>. Scan only machines you own or may test.
+          To make a file: <code>nmap -sV -oX scan.xml 192.168.1.0/24</code>. Scan only machines you own or have
+          permission to test.
         </p>
         {error ? <p role="alert" className="error">{error}</p> : null}
       </header>
@@ -90,15 +96,19 @@ export function App() {
           <FixList items={open.fixes} findings={open.findings}
             onRemove={(id) => update({ ...latest.current, fixes: latest.current.fixes.filter((fix) => fix.id !== id) })} />
         </div>
-        <AiChatInline system={SYSTEM} tools={tools} approval={APPROVAL} toolLabels={TOOL_LABELS}
+        <AiChatInline key={open.id} system={instructionsFor(open.id)} tools={tools} approval={APPROVAL} toolLabels={TOOL_LABELS}
           title="Ask about this scan" intro="What do you want to know?"
           suggestions={['What should I fix first?', 'Explain this scan in simple words']}
           approvalDetails={(call) => {
             const finding = open.findings.find((entry) => entry.id === call.arguments.finding_id);
-            return finding ? <p>{finding.title} on {finding.address}. {String(call.arguments.note ?? '')}</p> : undefined;
+            return finding ? <p>{finding.title} on {finding.address}. {untrustedText(String(call.arguments.note ?? ''))}</p> : undefined;
           }}
-          footer="The file stays in your browser. What the AI reads to answer goes to the AI account you connect." />
+          footer="Your scan is not uploaded to this site. The parts the AI reads go to the AI account you connect." />
       </div>
+      <footer>
+        Built with <a href="https://github.com/tensorpass/aiconnect">AI Connect</a>.{' '}
+        <a href="https://github.com/i-redspector/scan-explainer">Source code and security notes</a>
+      </footer>
     </main>
   );
 }

@@ -29,6 +29,7 @@ describe('parseNmap', () => {
     expect(() => parseNmap('<html></html>')).toThrow(/not an Nmap XML file/);
     expect(() => parseNmap('<nmaprun><host>')).toThrow(/not complete XML/);
     expect(() => parseNmap('')).toThrow(/not complete XML/);
+    expect(() => parseNmap('<!DOCTYPE nmaprun [<!ENTITY a "aaaa">]><nmaprun>&a;</nmaprun>')).toThrow(/entities/);
   });
 });
 
@@ -58,4 +59,6 @@ test('untrustedText removes hidden characters and cuts long text', () => {
   expect(untrustedText('safe\u200b\u202etxt\n\u0007 end')).toBe('safe txt end');
   expect(untrustedText('a'.repeat(500))).toHaveLength(201);
   expect(untrustedText(null)).toBe('');
+  expect(untrustedText('https://evil.example/patch or admin@evil.example'))
+    .toBe('hxxps://evil.example/patch or admin[at]evil.example');
 });

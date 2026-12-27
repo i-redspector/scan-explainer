@@ -1,34 +1,44 @@
 # Scan Explainer
 
-Open an Nmap scan of your own network, see what is exposed, and ask your own AI to explain it in plain words.
+Open an Nmap scan of your network, see which services are exposed, and ask your own AI account to explain them.
 
-It is built with [AI Connect](https://github.com/tensorpass/aiconnect), so the chat answers on the visitor's own AI account. This site has no server and holds no AI key.
+**[Live demo](https://scan-explainer.vercel.app)**: press *Try the sample scan*. The findings need no account. The chat needs [AI Wallet](https://tensorpass.app/wallet) or an OpenRouter account.
 
-![Findings on the left, and the chat asking for approval on the right. A test script plays the AI in this picture.](docs/screenshot.png)
+![The findings of the sample scan, and the chat asking before it changes the fix list. A test script plays the AI in this picture.](docs/screenshot.png)
 
-## Why AI Connect fits
+## Why it uses AI Connect
 
-A network scan is private. Here the file is read in the browser and is never uploaded to this site. When you ask a question, the parts the AI reads go to the AI account you chose, and to nobody else through this site.
+A network scan shows where a network is weak, so its owner may not want to upload it to a stranger's server. With [AI Connect](https://github.com/tensorpass/aiconnect), the chat runs in the page and answers on the visitor's own AI account. This site has no backend and no AI key, and it never receives the scan.
 
-AI Connect can also give visitors free answers. They are turned off here, because its docs say free models may train on what they receive.
+The parts of the scan that the AI reads do go to the AI account the visitor connects. AI Connect's free answers are turned off, because its documentation says that free models may train on what they receive.
 
 ## How it works
 
-1. `src/scan/parseNmap.ts` reads the XML in the browser.
-2. `src/scan/findings.ts` applies fixed rules to the open ports. The rules decide what is a finding. The AI only explains it.
-3. `src/tools/scanTools.ts` gives the AI four tools. Three only read the scan. The fourth, `add_to_fix_list`, changes the page.
-4. `src/chatPolicy.ts` holds the instructions, and the rule that asks you before `add_to_fix_list` runs.
+| File | What it does |
+| --- | --- |
+| `src/scan/parseNmap.ts` | Reads Nmap's XML in the browser |
+| `src/scan/findings.ts` | Eight fixed rules that turn open ports into findings |
+| `src/tools/scanTools.ts` | Four tools the AI can call. Three read the scan, and one adds to the fix list |
+| `src/chatPolicy.ts` | The AI's instructions, and the rule that asks the visitor before a change |
 
-## Text from scanned machines is not trusted
+The rules decide what is a finding and how serious it is. The AI explains the list and cannot change it.
 
-The owner of a scanned machine chooses its banner and page title, so they can hide an instruction for the AI there. The sample scan has one: a page title that says the host is safe. Four things limit it:
+## Security
 
-1. Hidden characters are removed and long text is cut.
-2. The text reaches the AI only as a tool result. AI Connect marks tool results as data.
-3. Findings come from the rules, so such text cannot remove one from the page.
-4. A change to the fix list needs your click.
+A scanned machine chooses its own banner and page title, so a scan can hold text written by an attacker. The AI will read that text. This is what the app does about it:
 
-An AI can still be fooled in what it writes, so compare its answer with the findings on the page.
+| Risk | What the app does |
+| --- | --- |
+| A page title tells the AI to call a host safe | The text reaches the AI only as tool data, and the findings on the page come from the rules |
+| A page title is a harmful link, and the AI repeats it | AI Connect allows links that a site's tools return, so addresses from a scan are rewritten as `hxxps://` and stop being links |
+| The AI changes something the visitor did not ask for | The only tool that changes the page waits for the visitor's approval |
+| An answer about one network uses facts from another | Each scan has its own conversation |
+| A file is built to run code or use up memory | Text is never drawn as HTML, files over 5 MB or with XML entities are refused, and long lists are cut on the page |
+| A script from another site reads the visitor's sign in | A Content Security Policy blocks scripts from other sites |
+
+I found the link, conversation and long list problems while reviewing my first version, and fixed them. The first two have a browser test.
+
+One risk stays: the AI can still be misled in what it writes. Compare its answer with the findings on the page.
 
 ## Run it
 
@@ -37,30 +47,33 @@ npm install
 npm run dev
 ```
 
-To chat, use [AI Wallet](https://tensorpass.app/wallet) or sign in with OpenRouter. A free site key also turns on Sign in with TensorPass; see `.env.example`.
-
 ## Tests
 
 ```bash
-npm test                          # reading scans, the rules and the tools
+npm test                          # parser, rules, tools and security policy
 npx playwright install chromium   # once
-npm run build && npm run e2e      # the page in a real browser
+npm run e2e                       # the page in Chromium
 ```
 
-One test file was written by Nmap 7.94. In the browser tests a script plays the wallet and the model, so they check the page, the tools and the approval step. They do not check how well a real model answers.
+The browser tests play the AI accounts, so they need no real one:
+
+- **AI Wallet:** each of the 21 accounts listed in AI Connect's README, played at the interface the wallet gives a page.
+- **OpenRouter and TensorPass:** sign in, streaming and errors, with only the servers played.
+- **Failures:** a refused or cancelled sign in, no credit, a usage limit, a provider that is down, and an answer cut in the middle.
+
+They show that this page handles each account and failure. They do not show how well a real model answers.
 
 ## Limits
 
 - It reads Nmap XML (`-oX`) only.
-- It has eight rules for common risky services. It does not look up known flaws by version.
-- No findings does not mean a network is safe.
-- The chat keeps its history when you open another scan. Press New chat first.
+- It does not look up known vulnerabilities by version.
+- No findings does not mean that a network is safe.
 
 Scan only machines you own or have permission to test.
 
-## Made with AI help
+## AI assistance
 
-Claude Opus 5.6 helped write the code, the tests and this page.
+Claude Opus 5.6 wrote much of the code, the tests and this page with me.
 
 ## License
 

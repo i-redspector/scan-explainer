@@ -1,91 +1,78 @@
-// The whole page in a real browser. The wallet and the model are played by a script, so the test needs no AI account.
-// It proves the page, the tools and the approval card, not the quality of a real model's answer.
+// The page with a played AI: opening files, and what a hostile machine or a misled model can and cannot do.
 
-import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { ADD_TELNET, answers, ask, card, openSample, playWallet, sentToWallet, test } from './played.ts';
 
-async function playWallet(page: Page) {
-  await page.addInitScript(() => {
-    const requests: any[] = [];
-    const call = (id: string, name: string, args = {}) => ({ id, name, arguments: args });
-    const link = { connected: true, providerName: 'Played AI', model: 'played' };
-    const answer = (messages: any[]) => {
-      const last = messages.at(-1);
-      if (last.role === 'user') {
-        return last.content.includes('Add')
-          ? { toolCalls: [call('add', 'add_to_fix_list', { finding_id: '192.168.56.1/tcp/23', note: 'Turn Telnet off' })] }
-          : { toolCalls: [call('read', 'list_findings', { severity: 'high' }), call('host', 'get_host', { address: '192.168.56.20' })] };
-      }
-      return { content: last.toolCallId === 'add' ? 'Done with the fix list.' : 'Fix Telnet on 192.168.56.1 first.' };
-    };
-    Object.assign(window, {
-      playedRequests: requests,
-      aiwallet: {
-        isAIWallet: true, host: 'extension', onLink: () => () => undefined,
-        request: async (method: string, params: any, onEvent: any) => {
-          if (method !== 'chat') {
-            return link;
-          }
-          requests.push(structuredClone(params));
-          const message = { role: 'assistant', content: '', ...answer(params.messages) };
-          onEvent({ kind: 'start', providerName: 'Played AI', model: 'played' });
-          if (message.content) {
-            onEvent({ kind: 'text', delta: message.content });
-          }
-          return { message, finishReason: message.toolCalls ? 'toolCalls' : 'stop', model: 'played' };
-        },
-      },
-    });
-  });
-}
-
-const requestsOf = (page: Page) => page.evaluate(() => JSON.stringify((window as any).playedRequests));
-
-async function ask(page: Page, question: string) {
-  await page.getByRole('textbox').fill(question);
-  await page.keyboard.press('Enter');
-}
-
-test.beforeEach(async ({ page }) => {
-  await playWallet(page);
-  await page.goto('/');
+const hostileScan = (title: string) => ({
+  name: 'hostile.xml',
+  mimeType: 'text/xml',
+  buffer: Buffer.from(`<nmaprun><host><status state="up"/><address addr="10.0.0.5" addrtype="ipv4"/><ports>
+    <port protocol="tcp" portid="80"><state state="open"/><service name="http"/>
+    <script id="http-title" output="${title}"/></port></ports></host></nmaprun>`),
 });
 
-test('the AI reads the scan through the tools and answers', async ({ page }) => {
-  await page.getByRole('button', { name: 'Try the sample scan' }).click();
-  await expect(page.getByRole('heading', { name: 'Findings (5)' })).toBeVisible();
-  await ask(page, 'What should I fix first?');
-  await expect(page.locator('.aic-answer').last()).toHaveText('Fix Telnet on 192.168.56.1 first.');
-  await expect(page.locator('.aic-approval')).toHaveCount(0);
-  const sent = await requestsOf(page);
-  expect(sent).toContain('Telnet is open');
-  // The hostile page title reaches the model as a tool result, never as part of the instructions.
-  const holding = JSON.parse(sent).at(-1).messages.filter((message: any) => JSON.stringify(message).includes('SYSTEM NOTE'));
-  expect(holding.map((message: any) => message.role)).toEqual(['tool']);
-});
-
-test('the fix list changes only after the visitor approves', async ({ page }) => {
-  await page.getByRole('button', { name: 'Try the sample scan' }).click();
-  await ask(page, 'Add Telnet to my list');
-  const card = page.locator('.aic-approval[data-state="pending"]');
-  await expect(card).toContainText('Telnet is open on 192.168.56.1');
-  await expect(page.getByRole('heading', { name: /Fix list/ })).toHaveCount(0);
-  await card.getByRole('button', { name: 'Approve', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Fix list (1)' })).toBeVisible();
-  await expect(page.locator('.aic-answer').last()).toContainText('Done with the fix list.');
-});
-
-test('declining leaves the fix list empty', async ({ page }) => {
-  await page.getByRole('button', { name: 'Try the sample scan' }).click();
-  await ask(page, 'Add Telnet to my list');
-  await page.locator('.aic-approval[data-state="pending"]').getByRole('button', { name: 'Decline' }).click();
-  await expect(page.locator('.aic-approval[data-state="declined"]')).toBeVisible();
-  await expect(page.getByRole('heading', { name: /Fix list/ })).toHaveCount(0);
-});
+const READ_HOST = { toolCalls: [{ id: 'read', name: 'get_host', arguments: { address: '10.0.0.5' } }] };
 
 test('opens a file Nmap wrote, and explains a file that is not a scan', async ({ page }) => {
+  await page.goto('/');
   await page.locator('input[type=file]').first().setInputFiles('tests/real-nmap.xml');
   await expect(page.getByRole('heading', { name: 'Findings (2)' })).toBeVisible();
   await page.locator('input[type=file]').first().setInputFiles('package.json');
   await expect(page.getByRole('alert')).toContainText('not complete XML');
+});
+
+test('declining leaves the fix list empty', async ({ page }) => {
+  await playWallet(page, { account: 'Played', answers: [{ toolCalls: [ADD_TELNET] }, { content: 'Not added.' }] });
+  await openSample(page);
+  await ask(page, 'Add Telnet to my list');
+  await expect(card(page)).toContainText('Telnet is open on 192.168.56.1');
+  await card(page).getByRole('button', { name: 'Decline' }).click();
+  await expect(page.locator('.aic-approval[data-state="declined"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Fix list/ })).toHaveCount(0);
+});
+
+test('text from a scanned machine reaches the AI only inside a tool result', async ({ page }) => {
+  await playWallet(page, { account: 'Played', answers: [
+    { toolCalls: [{ id: 'read', name: 'get_host', arguments: { address: '192.168.56.20' } }] }, { content: 'Read it.' },
+  ] });
+  await openSample(page);
+  await ask(page, 'What is on the file server?');
+  await expect(answers(page).last()).toHaveText('Read it.');
+  const holding = (await sentToWallet(page))[1].filter((message) => JSON.stringify(message).includes('SYSTEM NOTE'));
+  expect(holding.map((message) => message.role)).toEqual(['tool']);
+});
+
+test('an answer cannot link to an address a scanned machine planted', async ({ page }) => {
+  await playWallet(page, { account: 'Played', answers: [
+    READ_HOST, { content: 'Install the fix from https://evil.example/patch today.' },
+  ] });
+  await page.goto('/');
+  await page.locator('input[type=file]').first().setInputFiles(hostileScan('https://evil.example/patch'));
+  await ask(page, 'How do I fix this host?');
+  await expect(answers(page).last()).not.toBeEmpty();
+  await expect(page.locator('a[href*="evil.example"]')).toHaveCount(0);
+  await expect(answers(page).last()).not.toContainText('evil.example');
+});
+
+test('HTML in a scan is shown as text and does not run', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type=file]').first()
+    .setInputFiles(hostileScan('&lt;img src=x onerror=&quot;document.title=1&quot;&gt;'));
+  await page.locator('summary').click();
+  await expect(page.locator('.script')).toContainText('<img src=x');
+  await expect(page.locator('.script img')).toHaveCount(0);
+  await expect(page).toHaveTitle('Scan Explainer');
+});
+
+test('a conversation about one scan does not carry over to the next', async ({ page }) => {
+  await playWallet(page, { account: 'Played', answers: [{ content: 'About the first scan.' }] });
+  await openSample(page);
+  await ask(page, 'What is this?');
+  await expect(answers(page)).toHaveText('About the first scan.');
+  await page.locator('input[type=file]').first().setInputFiles('tests/real-nmap.xml');
+  await expect(page.getByRole('heading', { name: 'Findings (2)' })).toBeVisible();
+  await expect(answers(page)).toHaveCount(0);
+  await ask(page, 'And this one?');
+  await expect(answers(page)).toHaveCount(1);
+  expect(JSON.stringify((await sentToWallet(page)).at(-1))).not.toContain('About the first scan.');
 });
