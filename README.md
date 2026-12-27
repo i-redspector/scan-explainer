@@ -36,7 +36,7 @@ A scanned machine chooses its own banner and page title, so a scan can hold text
 | A file is built to run code or use up memory | Text is never drawn as HTML, files over 5 MB or with XML entities are refused, and long lists are cut on the page |
 | A script from another site reads the visitor's sign in | A Content Security Policy blocks scripts from other sites |
 
-I found the link, conversation and long list problems while reviewing my first version, and fixed them. The first two have a browser test.
+A review of the first version found the link, conversation and long list problems, and all three are fixed. The first two have a browser test.
 
 One risk stays: the AI can still be misled in what it writes. Compare its answer with the findings on the page.
 
@@ -73,7 +73,7 @@ Scan only machines you own or have permission to test.
 
 ## AI assistance
 
-Claude Opus 5.6 wrote much of the code, the tests and this page with me.
+Claude Opus 5.6 wrote most of the code, the tests and this page, under my direction.
 
 ## License
 
