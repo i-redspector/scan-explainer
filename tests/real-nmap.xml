@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<?xml-stylesheet href="file:///usr/bin/../share/nmap/nmap.xsl" type="text/xsl"?>
+<!-- Nmap 7.94SVN scan initiated Sun Dec 27 08:48:35 2026 as: nmap -sT -sV -&#45;version-light -p 21,2222,2525,6379,8888 -oX real.xml 127.0.0.1 -->
+<nmaprun scanner="nmap" args="nmap -sT -sV -&#45;version-light -p 21,2222,2525,6379,8888 -oX real.xml 127.0.0.1" start="1798361315" startstr="Sun Dec 27 08:48:35 2026" version="7.94SVN" xmloutputversion="1.05">
+<scaninfo type="connect" protocol="tcp" numservices="5" services="21,2222,2525,6379,8888"/>
+<verbose level="0"/>
+<debugging level="0"/>
+<host starttime="1798361315" endtime="1798361316"><status state="up" reason="localhost-response" reason_ttl="0"/>
+<address addr="127.0.0.1" addrtype="ipv4"/>
+<hostnames>
+<hostname name="localhost" type="PTR"/>
+</hostnames>
+<ports><port protocol="tcp" portid="21"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ftp" product="vsftpd" version="3.0.3" ostype="Unix" method="probed" conf="10"><cpe>cpe:/a:vsftpd:vsftpd:3.0.3</cpe></service></port>
+<port protocol="tcp" portid="2222"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="ssh" product="OpenSSH" version="7.2p2 Ubuntu 4ubuntu2.8" extrainfo="Ubuntu Linux; protocol 2.0" ostype="Linux" method="probed" conf="10"><cpe>cpe:/a:openbsd:openssh:7.2p2</cpe><cpe>cpe:/o:linux:linux_kernel</cpe></service></port>
+<port protocol="tcp" portid="2525"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="smtp" product="Postfix smtpd" hostname=" mail" method="probed" conf="10"><cpe>cpe:/a:postfix:postfix</cpe></service></port>
+<port protocol="tcp" portid="6379"><state state="open" reason="syn-ack" reason_ttl="0"/><service name="redis" servicefp="SF-Port6379-TCP:V=7.94SVN%I=2%D=12/27%Time=6B30D0E3%P=x86_64-pc-linux-gnu%r(NULL,22,&quot;-NOAUTH\x20Authentication\x20required\.\r\n&quot;);" method="table" conf="3"/></port>
+<port protocol="tcp" portid="8888"><state state="closed" reason="conn-refused" reason_ttl="0"/><service name="sun-answerbook" method="table" conf="3"/></port>
+</ports>
+<times srtt="228" rttvar="1684" to="100000"/>
+</host>
+<runstats><finished time="1798361316" timestr="Sun Dec 27 08:48:36 2026" summary="Nmap done at Sun Dec 27 08:48:36 2026; 1 IP address (1 host up) scanned in 1.50 seconds" elapsed="1.50" exit="success"/><hosts up="1" down="0" total="1"/>
+</runstats>
+</nmaprun>

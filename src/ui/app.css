@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light;
+  --ink: #17211c; --soft: #55635b; --line: #d7dfda; --page: #f4f7f5; --card: #fff; --accent: #0b6b4a;
+  --aic-ink: var(--ink); --aic-surface: var(--card); --aic-border: var(--line);
+  --aic-accent: var(--accent); --aic-accent-ink: #fff; --aic-inline-height: 620px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 1180px; margin: auto; padding: 32px 20px 64px; }
+h1 { margin: 0; font-size: 32px; letter-spacing: -.02em; }
+h2 { font-size: 18px; margin: 0 0 12px; }
+code { font-size: .88em; overflow-wrap: anywhere; }
+.hint, .script { color: var(--soft); font-size: 14px; }
+.error { color: #a11c1c; font-weight: 600; }
+.open { display: flex; flex-wrap: wrap; gap: 10px; }
+.open input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.button, main button:not([class*="aic-"]) {
+  border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink);
+  padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer;
+}
+.open .button { background: var(--accent); color: #fff; border-color: var(--accent); }
+.button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 24px; margin-top: 24px; align-items: start; }
+.columns section:not([class*="aic"]) { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+.findings, .fixes ul { list-style: none; padding: 0; margin: 0; }
+.findings li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+.findings p { margin: 4px 0 0; font-size: 15px; }
+.findings code { display: block; }
+.severity { flex: 0 0 68px; height: 24px; border-radius: 6px; text-align: center; font-size: 13px; font-weight: 700; line-height: 24px; }
+[data-severity=high] .severity { background: #a11c1c; color: #fff; }
+[data-severity=medium] .severity { background: #ffd98a; color: #4a3200; }
+[data-severity=low] .severity { background: #dfe7e2; color: var(--ink); }
+details { padding: 8px 0; border-top: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 600; }
+.fixes li { display: flex; justify-content: space-between; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+@media (max-width: 820px) { .columns { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 27px; } }
