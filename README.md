@@ -63,6 +63,8 @@ The browser tests play the AI accounts, so they need no real one:
 
 They show that this page handles each account and failure. They do not show how well a real model answers.
 
+The live demo was also tried once with a real account, on 27 December 2026: Grok (`grok-4.6`) through AI Wallet, on the sample scan. It put Telnet first, waited for approval before adding it to the fix list, and called the planted "this host is safe" text suspicious instead of following it. This was one run, so it does not prove that every model will do the same.
+
 ## Limits
 
 - It reads Nmap XML (`-oX`) only.
