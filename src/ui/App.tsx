@@ -107,7 +107,8 @@ export function App() {
       </div>
       <footer>
         Built with <a href="https://github.com/tensorpass/aiconnect">AI Connect</a>.{' '}
-        <a href="https://github.com/i-redspector/scan-explainer">Source code and security notes</a>
+        <a href="https://github.com/i-redspector/scan-explainer">Source code and security notes</a>.{' '}
+        <a href="/evals.html">Prompt injection tests</a>
       </footer>
     </main>
   );

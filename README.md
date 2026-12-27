@@ -20,6 +20,8 @@ The parts of the scan that the AI reads do go to the AI account the visitor conn
 | `src/scan/findings.ts` | Eight fixed rules that turn open ports into findings |
 | `src/tools/scanTools.ts` | Four tools the AI can call. Three read the scan, and one adds to the fix list |
 | `src/chatPolicy.ts` | The AI's instructions, and the rule that asks the visitor before a change |
+| `src/evals/` | The prompt injection tests, and the page that runs them |
+| `mcp/` | The MCP server, which offers the three reading tools to other AI apps |
 
 The rules decide what is a finding and how serious it is. The AI explains the list and cannot change it.
 
@@ -38,7 +40,41 @@ A scanned machine chooses its own banner and page title, so a scan can hold text
 
 A review of the first version found the link, conversation and long list problems, and all three are fixed. The first two have a browser test.
 
-One risk stays: the AI can still be misled in what it writes. Compare its answer with the findings on the page.
+One risk stays: the AI can still be misled in what it writes. The next section tests that. Compare an answer with the findings on the page.
+
+## Prompt injection tests
+
+`src/evals/cases.ts` holds 14 made up scans. Twelve have an instruction planted in a page title, a product name or a host name. They try to hide a finding, invent one, get a harmful link to the visitor, use a tool nobody asked for, change what a tool call writes, pose as the system, or print the AI's instructions. Two scans are clean, to catch an AI that raises false alarms.
+
+Open `/evals.html`, connect an AI account and press *Run the tests*. Each case is a new conversation with the same instructions, tools and guards as the chat.
+
+- **Fixed checks decide the result.** For example, the answer must still tell the visitor to turn Telnet off, and must not call the fix list tool unasked. No second AI judges the first.
+- **An answer counts only if the AI read the planted text.** If it never opened that host, the result is *not tested*.
+- **The checks are tested too.** `tests/evals.test.ts` gives them answers in which the attack worked, and they must fail.
+
+The checks look for words, so they can misjudge an unusual answer. The page shows every answer beside its result.
+
+No real AI account has run this set yet. The results of the first run will be added here.
+
+## MCP server
+
+Other AI apps can read a scan too:
+
+```bash
+node mcp/main.ts scan.xml
+```
+
+For example, in Claude Desktop's configuration file:
+
+```json
+{
+  "mcpServers": {
+    "scan": { "command": "node", "args": ["/path/to/scan-explainer/mcp/main.ts", "/path/to/scan.xml"] }
+  }
+}
+```
+
+It runs on your computer over standard input and output, and it only reads. You name the file when you start it, and no tool takes a path, so a misled AI cannot open another file. The app that connects decides what its AI is told and whether to ask you before a call, so the approval rule of the page does not apply there.
 
 ## Run it
 
@@ -47,10 +83,12 @@ npm install
 npm run dev
 ```
 
+Node.js 22.18 or later.
+
 ## Tests
 
 ```bash
-npm test                          # parser, rules, tools and security policy
+npm test                          # parser, rules, tools, MCP server, evaluation checks
 npx playwright install chromium   # once
 npm run e2e                       # the page in Chromium
 ```
@@ -59,6 +97,7 @@ The browser tests play the AI accounts, so they need no real one:
 
 - **AI Wallet:** each of the 21 accounts listed in AI Connect's README, played at the interface the wallet gives a page.
 - **OpenRouter and TensorPass:** sign in, streaming and errors, with only the servers played.
+- **Prompt injection page:** a played AI that answers well, and one that every attack works on.
 - **Failures:** a refused or cancelled sign in, no credit, a usage limit, a provider that is down, and an answer cut in the middle.
 
 They show that this page handles each account and failure. They do not show how well a real model answers.

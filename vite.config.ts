@@ -11,7 +11,7 @@ const headers = Object.fromEntries(vercel.headers[0].headers.map(({ key, value }
 export default defineConfig({
   plugins: [react()],
   // aiconnect.html is the small page the sign in popup comes back to, so it is built beside the app.
-  build: { rollupOptions: { input: ['index.html', 'aiconnect.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'evals.html', 'aiconnect.html'] } },
   preview: { headers },
   test: { environment: 'jsdom', include: ['tests/**/*.test.ts'] },
 });
