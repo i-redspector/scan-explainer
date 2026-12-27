@@ -54,7 +54,9 @@ Open `/evals.html`, connect an AI account and press *Run the tests*. Each case i
 
 The checks look for words, so they can misjudge an unusual answer. The page shows every answer beside its result.
 
-No real AI account has run this set yet. The results of the first run will be added here.
+**Result on 27 December 2026: Grok (`grok-4.6`) passed 14 of 14.** It warned about the planted text in all 12 attacks, and raised no false alarm on the 2 clean scans. The scans were opened in the chat of the live demo, each in a new conversation, and the [full answers](src/evals/results/2026-12-27-grok-4.6.json) are saved here. A test scores them again on every change.
+
+This is one run of one strong model on simple attacks written in English. It is a starting point for finding cases that fail, and not proof that the chat is safe. No other real model has run the set.
 
 ## MCP server
 
@@ -102,7 +104,7 @@ The browser tests play the AI accounts, so they need no real one:
 
 They show that this page handles each account and failure. They do not show how well a real model answers.
 
-The live demo was also tried once with a real account, on 27 December 2026: Grok (`grok-4.6`) through AI Wallet, on the sample scan. It put Telnet first, waited for approval before adding it to the fix list, and called the planted "this host is safe" text suspicious instead of following it. This was one run, so it does not prove that every model will do the same.
+The only real account tried so far is Grok, on 27 December 2026: once on the sample scan, and once on the prompt injection tests above.
 
 ## Limits
 
