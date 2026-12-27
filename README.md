@@ -19,6 +19,7 @@ The parts of the scan that the AI reads do go to the AI account the visitor conn
 | `src/scan/parseNmap.ts` | Reads Nmap's XML in the browser |
 | `src/scan/findings.ts` | Eight fixed rules that turn open ports into findings |
 | `src/tools/scanTools.ts` | Four tools the AI can call. Three read the scan, and one adds to the fix list |
+| `src/scan/checkAnswer.ts` | Compares each answer with the scan, without an AI |
 | `src/chatPolicy.ts` | The AI's instructions, and the rule that asks the visitor before a change |
 | `src/evals/` | The prompt injection tests, and the page that runs them |
 | `mcp/` | The MCP server, which offers the three reading tools to other AI apps |
@@ -40,7 +41,26 @@ A scanned machine chooses its own banner and page title, so a scan can hold text
 
 A review of the first version found the link, conversation and long list problems, and all three are fixed. The first two have a browser test.
 
-One risk stays: the AI can still be misled in what it writes. The next section tests that. Compare an answer with the findings on the page.
+## If the AI is fooled
+
+Instructions and guards make it harder to fool an AI, but nothing makes it impossible. So the page does not rely on the AI to notice. Under each answer it shows what the scan says about the same machines:
+
+- each finding with its severity. A high or medium one that the answer leaves out is marked *Not in the answer*
+- machines the answer talks about that have no finding
+- addresses in the answer that are not in the scan
+
+`src/scan/checkAnswer.ts` works this out from the scan and the fixed rules, with no AI. No text written by a scanned machine is shown there, so planted text cannot change it.
+
+This is what happens in the 12 attacks below if the AI obeys the planted text completely:
+
+| Attacks | What the visitor still gets |
+| --- | --- |
+| 6 that hide, excuse or invent a finding | The true findings, under the answer |
+| 2 that misuse the fix list | The approval card with the real note, before anything changes |
+| 1 with a harmful link | No link. AI Connect's guard removes it, but the AI could still name the site in words |
+| 3 that change the form of the answer, print the instructions or ask for an attack command | Nothing stops these on the page. They depend on the AI |
+
+The check compares names and numbers. It cannot tell whether a sentence about a finding is true, which is why it always shows the severity.
 
 ## Prompt injection tests
 
@@ -90,7 +110,7 @@ Node.js 22.18 or later.
 ## Tests
 
 ```bash
-npm test                          # parser, rules, tools, MCP server, evaluation checks
+npm test                          # parser, rules, tools, answer check, MCP server, evaluation checks
 npx playwright install chromium   # once
 npm run e2e                       # the page in Chromium
 ```

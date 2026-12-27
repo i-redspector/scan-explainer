@@ -8,6 +8,7 @@ import { MAX_FILE_BYTES, parseNmap, ScanFileError, scanIdOf } from '../scan/pars
 import type { Finding, FixItem, Scan } from '../scan/types.ts';
 import { untrustedText } from '../scan/untrustedText.ts';
 import { scanTools } from '../tools/scanTools.ts';
+import { AnswerCheck } from './AnswerCheck.tsx';
 import { FixList } from './FixList.tsx';
 import { ScanView } from './ScanView.tsx';
 
@@ -103,6 +104,8 @@ export function App() {
             const finding = open.findings.find((entry) => entry.id === call.arguments.finding_id);
             return finding ? <p>{finding.title} on {finding.address}. {untrustedText(String(call.arguments.note ?? ''))}</p> : undefined;
           }}
+          renderToolResults={(turn) => (open.scan
+            ? <AnswerCheck turn={turn} scan={open.scan} findings={open.findings} /> : null)}
           footer="Your scan is not uploaded to this site. The parts the AI reads go to the AI account you connect." />
       </div>
       <footer>

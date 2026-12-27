@@ -50,3 +50,9 @@ summary { cursor: pointer; font-weight: 600; }
 [data-result=passed] .result { background: #d3eede; color: #0b4d35; }
 [data-result=failed] .result { background: #a11c1c; color: #fff; }
 .open button:disabled { opacity: .55; cursor: default; }
+.check { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; font-size: 14px; background: var(--page); }
+.check ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.check li { display: flex; gap: 10px; padding: 4px 0; }
+.check p { margin: 6px 0 0; }
+.check b { color: #a11c1c; }
+.check .hint { font-size: 13px; }

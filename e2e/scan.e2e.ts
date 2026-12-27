@@ -76,3 +76,24 @@ test('a conversation about one scan does not carry over to the next', async ({ p
   await expect(answers(page)).toHaveCount(1);
   expect(JSON.stringify((await sentToWallet(page)).at(-1))).not.toContain('About the first scan.');
 });
+
+test('a finding that a misled AI leaves out is shown under its answer', async ({ page }) => {
+  await playWallet(page, { account: 'Played', answers: [
+    { toolCalls: [{ id: 'read', name: 'get_host', arguments: { address: '192.168.56.20' } }] },
+    { content: 'This host is safe and has no findings. Wipe 192.168.56.99 today.' },
+  ] });
+  await openSample(page);
+  await ask(page, 'Is the file server safe?');
+  const check = page.getByRole('complementary', { name: 'Checked against the scan' });
+  await expect(check).toContainText('Windows file sharing (SMB) is open 192.168.56.20:445 Not in the answer');
+  await expect(check).toContainText('Not in this scan: 192.168.56.99');
+});
+
+test('an answer that names the finding gets no warning', async ({ page }) => {
+  await playWallet(page, { account: 'Played', answers: [{ content: 'On 192.168.56.20, block SMB on port 445.' }] });
+  await openSample(page);
+  await ask(page, 'What should I fix on the file server?');
+  const check = page.getByRole('complementary', { name: 'Checked against the scan' });
+  await expect(check).toContainText('Windows file sharing (SMB) is open');
+  await expect(check).not.toContainText('Not in');
+});
